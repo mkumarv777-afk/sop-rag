@@ -13,3 +13,11 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
 - Check passes: 20 chunks, unique ids, section "2. Bearing lubrication" found.
 - Problems hit: indentation errors, terminal in the wrong folder, unsaved edits. Fixed by saving and running from rag-system.
 - Committed and pushed to github.com/mkumarv777-afk/rag-system.
+
+## 2026-12-01 Step 4: index
+- Wrote build_index: embeds all chunk texts with bge-small-en-v1.5 and stores them in a persistent chromadb collection.
+- Each chunk is stored with its id as the key, plus doc and section as metadata.
+- Deletes the old collection before each run, so reruns don't duplicate chunks.
+- Check passes: "Indexed 20 chunks (expected 20)."
+- Problems hit: the loop passed one argument to chunk_document (load_documents returns a dict), and IDs were index numbers instead of chunk ids. Fixed both.
+- Commit: not yet made.
