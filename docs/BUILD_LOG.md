@@ -20,4 +20,10 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
 - Deletes the old collection before each run, so reruns don't duplicate chunks.
 - Check passes: "Indexed 20 chunks (expected 20)."
 - Problems hit: the loop passed one argument to chunk_document (load_documents returns a dict), and IDs were index numbers instead of chunk ids. Fixed both.
-- Commit: not yet made.
+- Commit: 65ebd29 "Add step 4: embed chunks and store in chromadb"
+## 2026-12-01 Step 5: retrieve
+- Built: retrieve.py with load_collection (opens the sop_chunks collection), embed_question (encodes one question to a list of floats), load_model (cached, so the model loads once), and retrieve (embeds the question, queries chromadb for the k nearest chunks, returns dicts with id, doc, section, text, distance).
+- Broke: retrieve() still had "..." in its body, so it returned None and the loop failed with a TypeError. I pasted a shell command into the file by mistake. I also ran a Python line directly in zsh, which gave a parse error, and a relative .venv path failed from inside src/rag.
+- Fixed: wrote the function bodies, removed the pasted line and a stray pydoc import, and ran the script from the project root.
+- Check passes: top hit is pump_p101_maintenance.md / "2. Bearing lubrication" at distance 0.343.
+- Commit: 5b3a6bc "Step 5: retrieve top-k chunks from chromadb"
