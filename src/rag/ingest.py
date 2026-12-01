@@ -6,9 +6,6 @@ RAW_DIR = Path(__file__).resolve().parents[2] / "data" / "raw"
 
 def load_documents(raw_dir: Path = RAW_DIR) -> dict[str, str]:
     """Return {filename: full markdown text} for every .md file in raw_dir."""
-    # TODO 1: loop over raw_dir.glob("*.md") in sorted order (stable chunk IDs between runs)
-    # TODO 2: read each file as UTF-8 text
-    # TODO 3: key by the bare filename (e.g. "pump_p101_maintenance.md") — the golden set's gold_doc uses this
     docs: dict[str, str] = {}
     for path in sorted(raw_dir.glob("*.md")):
         docs[path.name] = path.read_text(encoding="utf-8")
@@ -19,12 +16,6 @@ def chunk_document(doc_name: str, text: str) -> list[dict[str, str]]:
 
     Each chunk: {"id", "doc", "section", "text"}.
     """
-    # TODO 1: grab the title from the first "# " line (you'll need it in TODO 4)
-    # TODO 2: split the text on lines starting with "## "
-    # TODO 3: section = heading text without "## " (e.g. "2. Bearing lubrication") — must match gold_section exactly
-    # TODO 4: text = title + heading + body, so a chunk about "Vibration limits" still says "P-101"
-    # TODO 5: id = f"{doc_name}::{section}" (unique, readable)
-    # TODO 6: skip anything before the first "## " (it's only the title)
     chunks: list[dict[str, str]] = []
     lines = text.splitlines()
     title = next(
