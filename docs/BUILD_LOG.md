@@ -44,3 +44,9 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
 - Fixed: downloaded only config, tokenizer and model.safetensors, with HF_HUB_DISABLE_XET=1 so it used plain HTTP. About 45 minutes at ~25 MB/min.
 - Check passes: both systems Recall@5 13/13, MRR@5 1.000. Closest call in both is q08: HP-40's "1. Scope" section matches the question's words but has no answer (re-ranker scores 0.991 vs 0.950).
 - Commit: "Step 7: cross-encoder re-ranker, compared in eval"
+## 2026-12-03 Step 8: cited answer with refusal
+- Built: src/rag/answer.py. It re-ranks to the top 5 chunks, sends them to Claude (claude-opus-5-5) with the question, and gets back JSON: answerable, answer, citations (doc and section). If the chunks don't hold the answer, Claude sets answerable to false. evals/answer_eval.py runs all 15 golden questions and checks citations and refusals.
+- Broke: the API key. First the example text from the instructions was saved as the key (401 invalid x-api-key). Then the real key was pasted after the closing quote in ~/.zshrc, so zsh said "not valid in this context". A terminal screenshot also showed the full key.
+- Fixed: one line in ~/.zshrc with the key inside the quotes, then source ~/.zshrc. Checked the key with a free models.list call instead of guessing from its prefix. Revoke any key that appears in a screenshot.
+- Check passes: 15 / 15. q01-q13 cite the gold section, q08 cites section 2 (not the Scope trap), q14 and q15 are refused. Answers match the references by eye but add extra facts from the same section; faithfulness is checked later with an LLM judge.
+- Commit: "Step 8: cited answers with refusal, answer eval"

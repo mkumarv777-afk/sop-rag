@@ -1,0 +1,84 @@
+"""Step 8: answer a question from the re-ranked chunks, with citations or a refusal.
+
+Concept: Claude may only use the retrieved chunks. Every answer must cite the doc and
+section it came from, and if the chunks don't hold the answer, it must refuse rather
+than guess. Structured output makes the answer, citations and refusal machine-checkable.
+"""
+import json
+from functools import lru_cache
+
+import anthropic
+from pydantic import BaseModel
+
+from src.rag.rerank import rerank
+
+MODEL = "claude-opus-5-5"
+
+SYSTEM = """You answer questions about plant SOPs using only the sources given.
+- If the sources contain the answer, set answerable to true, answer in one or two sentences, and cite the doc and section of every source the answer relies on.
+- Cite the section that states the fact, not one that only mentions the topic (for example, a Scope or Purpose section).
+- If the sources do not contain the answer, set answerable to false, say the SOPs do not cover it, and leave citations empty. Never answer from general knowledge."""
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "answerable": {"type": "boolean"},
+        "answer": {"type": "string"},
+        "citations": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"doc": {"type": "string"}, "section": {"type": "string"}},
+                "required": ["doc", "section"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["answerable", "answer", "citations"],
+    "additionalProperties": False,
+}
+
+
+class Citation(BaseModel):
+    doc: str
+    section: str
+
+
+class Answer(BaseModel):
+    answerable: bool
+    answer: str
+    citations: list[Citation]
+
+
+@lru_cache(maxsize=1)
+def client() -> anthropic.Anthropic:
+    """Reads ANTHROPIC_API_KEY from the environment."""
+    return anthropic.Anthropic()
+
+
+def format_sources(chunks: list[dict]) -> str:
+    return "\n\n".join(
+        f'<source doc="{c["doc"]}" section="{c["section"]}">\n{c["text"]}\n</source>' for c in chunks
+    )
+
+
+def answer(question: str, k: int = 5) -> Answer:
+    prompt = f"{format_sources(rerank(question, k=k))}\n\nQuestion: {question}"
+    response = client().beta.messages.create(
+        model=MODEL,
+        max_tokens=16000,
+        system=SYSTEM,
+        messages=[{"role": "user", "content": prompt}],
+        output_config={"format": {"type": "json_schema", "schema": SCHEMA}},
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+    )
+    if response.stop_reason == "refusal":
+        raise RuntimeError(f"Claude declined the request: {response.stop_details}")
+    text = next(b.text for b in response.content if b.type == "text")
+    return Answer.model_validate(json.loads(text))
+
+
+if __name__ == "__main__":
+    # Check: should cite pump_p101_maintenance.md / "2. Bearing lubrication"
+    print(answer("How often should the P-101 pump bearings be relubricated?").model_dump_json(indent=2))

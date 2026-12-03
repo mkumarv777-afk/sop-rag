@@ -26,3 +26,9 @@ Format for each entry: Decision, Alternatives considered, Why, Measured result (
 - Why: the embedding model scores question and chunk separately; the cross-encoder reads them together, so it judges relevance better. It is slower, so it only sees a short list.
 - Tradeoff: one extra 1.1 GB model and slower queries. Margins are on different scales, so they compare questions within one system, not the two systems.
 - Measured result: no gain on this golden set. Both systems Recall@5 13/13, MRR@5 1.000. The re-ranker separates rank 1 from rank 2 sharply on 12 of 13 questions; q08 stays a near tie (0.991 vs 0.950) against the Scope section.
+## D-004: Structured JSON output for citations and refusal
+- Decision: Claude returns JSON with answerable (true/false), answer, and citations (doc and section), enforced with output_config json_schema.
+- Alternatives considered: free text with "[doc / section]" tags (needs fragile parsing); the API's built-in citations feature (cites character ranges, not our section labels); a refusal phrase like "I don't know" (has to be string-matched).
+- Why: the eval can check the citation and the refusal directly, without reading prose. The sources are labelled with doc and section, so the citations use the same unit as the golden set.
+- Tradeoff: the answer text itself is not checked; it is wordier than the references. Faithfulness needs an LLM judge.
+- Measured result: 15/15 on the golden set (13 cited correctly, 2 refused). About $0.30-0.50 for a full run on claude-opus-5-5.
