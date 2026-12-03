@@ -1,4 +1,4 @@
-"""Recall@5: does retrieval return the gold section for each answerable question?
+"""Recall@5 and MRR@5: is the gold section in the top 5, and how high does it rank?
 
 Run from the repo root: python -m evals.recall
 """
@@ -16,20 +16,25 @@ def load_answerable(path: Path) -> list[dict]:
     return [row for row in rows if row["answerable"]]
 
 
-def is_hit(row: dict, results: list[dict]) -> bool:
-    """A hit means any of the top-k chunks comes from the gold doc and section."""
+def gold_rank(row: dict, results: list[dict]) -> int | None:
+    """1-based rank of the first chunk from the gold doc and section, or None on a miss."""
     gold = (row["gold_doc"], row["gold_section"])
-    return any((r["doc"], r["section"]) == gold for r in results)
+    for rank, r in enumerate(results, start=1):
+        if (r["doc"], r["section"]) == gold:
+            return rank
+    return None
 
 
 def main() -> None:
     rows = load_answerable(GOLDEN)
-    hits = 0
+    hits, rr_sum = 0, 0.0
     for row in rows:
-        hit = is_hit(row, retrieve(row["q"], k=K))
-        hits += hit
-        print(f"{row['id']}  {'HIT ' if hit else 'MISS'}  {row['q']}")
-    print(f"\n{hits} / {len(rows)}")
+        rank = gold_rank(row, retrieve(row["q"], k=K))
+        hits += rank is not None
+        rr_sum += 1 / rank if rank else 0.0
+        print(f"{row['id']}  {'MISS' if rank is None else f'rank {rank}'}  {row['q']}")
+    print(f"\nRecall@{K}: {hits} / {len(rows)}")
+    print(f"MRR@{K}: {rr_sum / len(rows):.3f}")
 
 
 if __name__ == "__main__":

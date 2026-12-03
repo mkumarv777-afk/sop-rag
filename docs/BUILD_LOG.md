@@ -33,3 +33,8 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
 - Broke: running `python evals/recall.py` could not import src. Fixed by running `python -m evals.recall` from the repo root.
 - Check passes: 13 / 13. This tells me the correct section is in the top 5, but not at which rank. With only 20 chunks, the top 5 is a quarter of the corpus, so 13/13 is easy to get.
 - Commit: "Step 6: Recall@5 eval over golden set"
+## 2026-12-03 Step 6b: MRR
+- Built: recall.py now reports the rank of the correct section for each question, plus MRR@5 (average of 1/rank, a miss counts as 0).
+- Broke: nothing.
+- Check passes: Recall@5 13 / 13, MRR@5 1.000. Every correct section is at rank 1, so this golden set cannot show a re-ranker gain.
+- Commit: "Step 6b: add MRR@5 to recall eval"
