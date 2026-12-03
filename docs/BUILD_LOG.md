@@ -62,3 +62,8 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
 - Fixed: timed retrieve and rescore directly instead of subtracting, and made the warm-up run one full retrieve + re-rank before timing.
 - Check passes: median 2.71s per question (retrieve 0.20s, re-rank 0.22s, Claude 2.27s), max 3.77s. Cost about $0.0067 per question, $0.10 for all 15. Recall eval still 13/13 after the split.
 - Commit: "Step 10: latency and cost per stage"
+## 2026-12-03 Step 11: API
+- Built: api/main.py with FastAPI. POST /ask takes {"question": "..."} and returns answerable, answer and citations; GET /health returns ok. A warm-up retrieve + re-rank runs at start-up. Questions must be 1-500 characters. If Claude fails, the API returns 502 with a short message. tests/test_api.py has 4 tests.
+- Broke: nothing.
+- Check passes: 4 / 4 tests (health, empty question rejected, answer cites the gold section, off-topic question refused). Real server with curl: first request 2.6s with the correct citation, so the warm-up removed the ~7s cold start.
+- Commit: "Step 11: FastAPI /ask endpoint with start-up warm-up"

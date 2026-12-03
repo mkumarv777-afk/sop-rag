@@ -44,3 +44,9 @@ Format for each entry: Decision, Alternatives considered, Why, Measured result (
 - Why: per-stage numbers show what to optimise. Median shows normal use; max shows the worst case.
 - Tradeoff: one machine, one network, 15 questions; numbers will differ on a server.
 - Measured result: median 2.71s (retrieve 0.20s, re-rank 0.22s, Claude 2.27s), max 3.77s; about $0.0067 per question. Claude is about 85% of the wait; the re-ranker adds only 0.22s.
+## D-007: FastAPI endpoint with start-up warm-up
+- Decision: POST /ask returns the Answer JSON; GET /health for checks. A lifespan hook runs one retrieve + re-rank at start-up. Plain def endpoint (runs in a worker thread). Questions limited to 1-500 characters. Claude API errors return 502.
+- Alternatives considered: async def endpoint (answer() blocks, so it would freeze the server during each call); lazy model loading on the first request (first user waits ~7s); no length limit (huge prompts cost money).
+- Why: the Step 10 cold start showed the first request would be slow, so the server pays that cost at start-up instead. Input checks at the boundary protect cost and stability.
+- Tradeoff: start-up takes a few seconds longer. No auth, rate limits or caching yet.
+- Measured result: 4/4 tests pass; first real request 2.6s instead of ~7s.
