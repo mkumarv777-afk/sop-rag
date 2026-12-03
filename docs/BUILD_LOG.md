@@ -38,3 +38,9 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
 - Broke: nothing.
 - Check passes: Recall@5 13 / 13, MRR@5 1.000. Every correct section is at rank 1, so this golden set cannot show a re-ranker gain.
 - Commit: "Step 6b: add MRR@5 to recall eval"
+## 2026-12-03 Step 7: re-rank
+- Built: src/rag/rerank.py. It retrieves the top 10 chunks, scores each (question, chunk) pair with the bge-reranker-base cross-encoder, and keeps the best 5. recall.py now runs both systems and prints a margin (how far rank 1 is ahead of rank 2).
+- Broke: the 1.1 GB re-ranker download stalled twice. First a dropped connection, then huggingface_hub's Xet transfer wrote 0 bytes on my network. My first retry also downloaded every file in the repo instead of only the weights I needed.
+- Fixed: downloaded only config, tokenizer and model.safetensors, with HF_HUB_DISABLE_XET=1 so it used plain HTTP. About 45 minutes at ~25 MB/min.
+- Check passes: both systems Recall@5 13/13, MRR@5 1.000. Closest call in both is q08: HP-40's "1. Scope" section matches the question's words but has no answer (re-ranker scores 0.991 vs 0.950).
+- Commit: "Step 7: cross-encoder re-ranker, compared in eval"

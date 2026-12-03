@@ -1,14 +1,17 @@
-"""Recall@5 and MRR@5: is the gold section in the top 5, and how high does it rank?
+"""Recall@5, MRR@5 and margin for retrieval alone vs retrieval + re-ranker.
 
 Run from the repo root: python -m evals.recall
 """
 import json
+from collections.abc import Callable
 from pathlib import Path
 
+from src.rag.rerank import rerank
 from src.rag.retrieve import retrieve
 
 GOLDEN = Path(__file__).resolve().parent / "golden_set.jsonl"
 K = 5
+SYSTEMS: dict[str, Callable[..., list[dict]]] = {"retrieve": retrieve, "rerank": rerank}
 
 
 def load_answerable(path: Path) -> list[dict]:
@@ -25,16 +28,33 @@ def gold_rank(row: dict, results: list[dict]) -> int | None:
     return None
 
 
-def main() -> None:
-    rows = load_answerable(GOLDEN)
+def margin(results: list[dict]) -> float:
+    """How far rank 1 is ahead of rank 2, as higher-is-better score.
+
+    Retrieval has a distance (lower is better), so it is negated. The two systems use
+    different scales, so compare margins within one system, not across systems.
+    """
+    s1, s2 = (r.get("score", -r["distance"]) for r in results[:2])
+    return s1 - s2
+
+
+def evaluate(name: str, search: Callable[..., list[dict]], rows: list[dict]) -> None:
+    print(f"\n== {name} ==")
     hits, rr_sum = 0, 0.0
     for row in rows:
-        rank = gold_rank(row, retrieve(row["q"], k=K))
+        results = search(row["q"], k=K)
+        rank = gold_rank(row, results)
         hits += rank is not None
         rr_sum += 1 / rank if rank else 0.0
-        print(f"{row['id']}  {'MISS' if rank is None else f'rank {rank}'}  {row['q']}")
-    print(f"\nRecall@{K}: {hits} / {len(rows)}")
-    print(f"MRR@{K}: {rr_sum / len(rows):.3f}")
+        label = "MISS  " if rank is None else f"rank {rank}"
+        print(f"{row['id']}  {label}  margin {margin(results):6.3f}  {row['q']}")
+    print(f"Recall@{K}: {hits} / {len(rows)}   MRR@{K}: {rr_sum / len(rows):.3f}")
+
+
+def main() -> None:
+    rows = load_answerable(GOLDEN)
+    for name, search in SYSTEMS.items():
+        evaluate(name, search, rows)
 
 
 if __name__ == "__main__":

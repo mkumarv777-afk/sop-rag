@@ -20,3 +20,9 @@ Format for each entry: Decision, Alternatives considered, Why, Measured result (
 - Tradeoff: there are only 20 chunks, so the top 5 is a quarter of the corpus and a perfect score is easy.
 - Measured result: 13/13, embeddings only, no re-ranker.
 - Next: add MRR so I can see at which rank the correct section shows up.
+## D-003: Re-rank top 10 down to 5 with a cross-encoder
+- Decision: retrieve 10 chunks, re-score them with BAAI/bge-reranker-base, keep the top 5.
+- Alternatives considered: retrieval only (already 13/13); re-ranking only the top 5 (cannot rescue a correct chunk sitting at rank 6-10); re-ranking all 20 chunks (works at this size, but does not scale).
+- Why: the embedding model scores question and chunk separately; the cross-encoder reads them together, so it judges relevance better. It is slower, so it only sees a short list.
+- Tradeoff: one extra 1.1 GB model and slower queries. Margins are on different scales, so they compare questions within one system, not the two systems.
+- Measured result: no gain on this golden set. Both systems Recall@5 13/13, MRR@5 1.000. The re-ranker separates rank 1 from rank 2 sharply on 12 of 13 questions; q08 stays a near tie (0.991 vs 0.950) against the Scope section.
