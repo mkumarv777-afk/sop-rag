@@ -62,8 +62,11 @@ def format_sources(chunks: list[dict]) -> str:
     )
 
 
-def ask_json(system: str, prompt: str, schema: dict) -> dict:
-    """One Claude call whose reply must match `schema`. Shared by the answer step and the judge."""
+def ask_json(system: str, prompt: str, schema: dict) -> tuple[dict, anthropic.types.beta.BetaUsage]:
+    """One Claude call whose reply must match `schema`. Shared by the answer step and the judge.
+
+    Also returns the token usage, so the latency eval can compute cost.
+    """
     response = client().beta.messages.create(
         model=MODEL,
         max_tokens=16000,
@@ -75,12 +78,16 @@ def ask_json(system: str, prompt: str, schema: dict) -> dict:
     )
     if response.stop_reason == "refusal":
         raise RuntimeError(f"Claude declined the request: {response.stop_details}")
-    return json.loads(next(b.text for b in response.content if b.type == "text"))
+    return json.loads(next(b.text for b in response.content if b.type == "text")), response.usage
+
+
+def build_prompt(question: str, chunks: list[dict]) -> str:
+    return f"{format_sources(chunks)}\n\nQuestion: {question}"
 
 
 def answer(question: str, k: int = 5) -> Answer:
-    prompt = f"{format_sources(rerank(question, k=k))}\n\nQuestion: {question}"
-    return Answer.model_validate(ask_json(SYSTEM, prompt, SCHEMA))
+    data, _ = ask_json(SYSTEM, build_prompt(question, rerank(question, k=k)), SCHEMA)
+    return Answer.model_validate(data)
 
 
 if __name__ == "__main__":

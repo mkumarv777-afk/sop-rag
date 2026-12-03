@@ -19,11 +19,12 @@ def load_reranker() -> CrossEncoder:
 
 
 def rerank(question: str, k: int = 5, candidates: int = 10) -> list[dict]:
-    """Retrieve `candidates` chunks, score each (question, chunk) pair, keep the best k.
+    """Retrieve `candidates` chunks, score each (question, chunk) pair, keep the best k."""
+    return rescore(question, retrieve(question, k=candidates), k)
 
-    Each returned dict gets a "score" key; higher means more relevant.
-    """
-    hits = retrieve(question, k=candidates)
+
+def rescore(question: str, hits: list[dict], k: int) -> list[dict]:
+    """Score already-retrieved chunks with the cross-encoder; each gets a "score" (higher = more relevant)."""
     scores = load_reranker().predict([(question, hit["text"]) for hit in hits])
     for hit, score in zip(hits, scores):
         hit["score"] = float(score)

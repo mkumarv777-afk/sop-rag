@@ -38,3 +38,9 @@ Format for each entry: Decision, Alternatives considered, Why, Measured result (
 - Why: the Step 8 eval checks citations, not whether each sentence is true to the source. Checking per claim shows exactly which sentence is unsupported. The planted check proves the judge is not just passing everything.
 - Tradeoff: the same model writes and judges the answers, which can be lenient on its own work. Costs about $0.60-0.90 per run.
 - Measured result: faithfulness 31/31 (100%), correctness 13/13, planted errors caught.
+## D-006: Measure latency per stage, warm, with cost from token counts
+- Decision: time retrieve, re-rank and Claude separately over all 15 questions after an untimed warm-up query; report median and max. Cost = input tokens x $4/M + output tokens x $20/M (claude-opus-5-5; output includes billed thinking).
+- Alternatives considered: one end-to-end timer (hides where the time goes); timing rerank() and subtracting retrieve (gave negative times); no warm-up (first question looks ~7s slow).
+- Why: per-stage numbers show what to optimise. Median shows normal use; max shows the worst case.
+- Tradeoff: one machine, one network, 15 questions; numbers will differ on a server.
+- Measured result: median 2.71s (retrieve 0.20s, re-rank 0.22s, Claude 2.27s), max 3.77s; about $0.0067 per question. Claude is about 85% of the wait; the re-ranker adds only 0.22s.

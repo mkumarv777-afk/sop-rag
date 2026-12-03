@@ -56,3 +56,9 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
 - Fixed: added a sanity check that runs first. It feeds the judge a planted bad answer ("1000 hours" plus an invented face-shield rule) and fails if the judge doesn't catch both.
 - Check passes: faithfulness 31 / 31 claims supported (100%), correctness 13 / 13, sanity check caught both planted errors.
 - Commit: "Step 9: LLM judge for faithfulness with planted-error check"
+## 2026-12-03 Step 10: latency and cost
+- Built: evals/latency.py. It times retrieve, re-rank and the Claude call for all 15 questions, and computes cost from the API's token counts at claude-opus-5-5 prices. ask_json() now also returns token usage, and rerank() was split into retrieve + rescore so each stage can be timed on its own.
+- Broke: two measurement bugs. Re-rank showed -0.01s, because I subtracted two separately timed runs. Retrieve showed a 6.81s max, because the warm-up loaded the models but never ran a search, so the first question paid chromadb's start-up cost.
+- Fixed: timed retrieve and rescore directly instead of subtracting, and made the warm-up run one full retrieve + re-rank before timing.
+- Check passes: median 2.71s per question (retrieve 0.20s, re-rank 0.22s, Claude 2.27s), max 3.77s. Cost about $0.0067 per question, $0.10 for all 15. Recall eval still 13/13 after the split.
+- Commit: "Step 10: latency and cost per stage"

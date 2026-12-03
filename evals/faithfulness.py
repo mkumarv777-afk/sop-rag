@@ -51,7 +51,8 @@ def judge(row: dict, result: Answer) -> dict:
         f"{cited_text(result)}\n\nQuestion: {row['q']}\n"
         f"Reference answer: {row['reference']}\nAnswer to check: {result.answer}"
     )
-    return ask_json(JUDGE_SYSTEM, prompt, JUDGE_SCHEMA)
+    verdict, _ = ask_json(JUDGE_SYSTEM, prompt, JUDGE_SCHEMA)
+    return verdict
 
 
 def sanity_check() -> None:
