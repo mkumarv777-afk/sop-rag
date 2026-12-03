@@ -50,3 +50,9 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
 - Fixed: one line in ~/.zshrc with the key inside the quotes, then source ~/.zshrc. Checked the key with a free models.list call instead of guessing from its prefix. Revoke any key that appears in a screenshot.
 - Check passes: 15 / 15. q01-q13 cite the gold section, q08 cites section 2 (not the Scope trap), q14 and q15 are refused. Answers match the references by eye but add extra facts from the same section; faithfulness is checked later with an LLM judge.
 - Commit: "Step 8: cited answers with refusal, answer eval"
+## 2026-12-03 Step 9: LLM judge (faithfulness)
+- Built: evals/faithfulness.py. For each answerable question it gets the answer, fetches the cited sections by chunk id (doc::section), and asks Claude to split the answer into claims and mark each one supported or not. It also checks the answer contains the reference fact. The Claude call in answer.py became a shared ask_json() helper so the judge reuses it.
+- Broke: nothing, but a perfect score raised a question: is the judge checking, or passing everything?
+- Fixed: added a sanity check that runs first. It feeds the judge a planted bad answer ("1000 hours" plus an invented face-shield rule) and fails if the judge doesn't catch both.
+- Check passes: faithfulness 31 / 31 claims supported (100%), correctness 13 / 13, sanity check caught both planted errors.
+- Commit: "Step 9: LLM judge for faithfulness with planted-error check"

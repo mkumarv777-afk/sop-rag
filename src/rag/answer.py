@@ -62,21 +62,25 @@ def format_sources(chunks: list[dict]) -> str:
     )
 
 
-def answer(question: str, k: int = 5) -> Answer:
-    prompt = f"{format_sources(rerank(question, k=k))}\n\nQuestion: {question}"
+def ask_json(system: str, prompt: str, schema: dict) -> dict:
+    """One Claude call whose reply must match `schema`. Shared by the answer step and the judge."""
     response = client().beta.messages.create(
         model=MODEL,
         max_tokens=16000,
-        system=SYSTEM,
+        system=system,
         messages=[{"role": "user", "content": prompt}],
-        output_config={"format": {"type": "json_schema", "schema": SCHEMA}},
+        output_config={"format": {"type": "json_schema", "schema": schema}},
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
     )
     if response.stop_reason == "refusal":
         raise RuntimeError(f"Claude declined the request: {response.stop_details}")
-    text = next(b.text for b in response.content if b.type == "text")
-    return Answer.model_validate(json.loads(text))
+    return json.loads(next(b.text for b in response.content if b.type == "text"))
+
+
+def answer(question: str, k: int = 5) -> Answer:
+    prompt = f"{format_sources(rerank(question, k=k))}\n\nQuestion: {question}"
+    return Answer.model_validate(ask_json(SYSTEM, prompt, SCHEMA))
 
 
 if __name__ == "__main__":
