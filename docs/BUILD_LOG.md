@@ -27,3 +27,9 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
 - Fixed: wrote the function bodies, removed the pasted line and a stray pydoc import, and ran the script from the project root.
 - Check passes: top hit is pump_p101_maintenance.md / "2. Bearing lubrication" at distance 0.343.
 - Commit: 5b3a6bc "Step 5: retrieve top-k chunks from chromadb"
+## 2026-12-02 Step 6: recall eval
+- Built: a script that checks whether the correct section is in the top 5 chunks. It loads the golden set (a JSONL file) and counts a hit when a chunk has the same doc and section as the gold answer.
+- Skipped q14 and q15 because they are unanswerable, so there is no gold section to find. They get tested later, at the refusal step.
+- Broke: running `python evals/recall.py` could not import src. Fixed by running `python -m evals.recall` from the repo root.
+- Check passes: 13 / 13. This tells me the correct section is in the top 5, but not at which rank. With only 20 chunks, the top 5 is a quarter of the corpus, so 13/13 is easy to get.
+- Commit: "Step 6: Recall@5 eval over golden set"

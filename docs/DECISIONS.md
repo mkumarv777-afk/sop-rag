@@ -12,4 +12,11 @@ Format for each entry: Decision, Alternatives considered, Why, Measured result (
 - Alternatives considered: fixed-size character chunks (rejected).
 - Why: the golden set labels answers by section, so Recall@5 is measured per section. The title keeps each chunk readable on its own.
 - Tradeoff: section lengths vary, so some chunks are long and some short.
-- Measured result: not yet measured (fill in after Step 5).
+- Measured result: Recall@5 = 13/13 on the answerable golden questions (20 chunks in the index).
+## D-002: Recall@5 eval by (doc, section)
+- Decision: I count a hit when one of the top 5 chunks has the same doc and section as the gold answer.
+- Alternatives: matching by chunk ID. I didn't, because the golden set labels sections, not chunks.
+- Why: to score the system on the same unit the answers are tagged with.
+- Tradeoff: there are only 20 chunks, so the top 5 is a quarter of the corpus and a perfect score is easy.
+- Measured result: 13/13, embeddings only, no re-ranker.
+- Next: add MRR so I can see at which rank the correct section shows up.
