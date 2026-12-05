@@ -8,6 +8,7 @@ Faithfulness = supported claims / all claims. Correctness = answers with the ref
 Run from the repo root: python -m evals.faithfulness
 """
 import json
+import sys
 from pathlib import Path
 
 from src.rag.answer import Answer, answer, ask_json
@@ -71,7 +72,7 @@ def sanity_check() -> None:
 
 def main() -> None:
     sanity_check()
-    lines = GOLDEN.read_text().splitlines()
+    lines = (Path(sys.argv[1]) if len(sys.argv) > 1 else GOLDEN).read_text().splitlines()
     rows = [r for r in (json.loads(line) for line in lines if line.strip()) if r["answerable"]]
     supported = total = correct = 0
     for row in rows:

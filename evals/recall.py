@@ -3,6 +3,7 @@
 Run from the repo root: python -m evals.recall
 """
 import json
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -52,7 +53,7 @@ def evaluate(name: str, search: Callable[..., list[dict]], rows: list[dict]) -> 
 
 
 def main() -> None:
-    rows = load_answerable(GOLDEN)
+    rows = load_answerable(Path(sys.argv[1]) if len(sys.argv) > 1 else GOLDEN)
     for name, search in SYSTEMS.items():
         evaluate(name, search, rows)
 

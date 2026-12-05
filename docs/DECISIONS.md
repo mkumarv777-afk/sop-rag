@@ -26,6 +26,7 @@ Format for each entry: Decision, Alternatives considered, Why, Measured result (
 - Why: the embedding model scores question and chunk separately; the cross-encoder reads them together, so it judges relevance better. It is slower, so it only sees a short list.
 - Tradeoff: one extra 1.1 GB model and slower queries. Margins are on different scales, so they compare questions within one system, not the two systems.
 - Measured result: no gain on this golden set. Both systems Recall@5 13/13, MRR@5 1.000. The re-ranker separates rank 1 from rank 2 sharply on 12 of 13 questions; q08 stays a near tie (0.991 vs 0.950) against the Scope section.
+- Update (2026-12-05, hard set of 16 questions): the re-ranker made one case worse. h03 ("At what shaking level must the coolant pump be stopped?") fell from rank 1 to rank 3, because the cross-encoder did not link shaking to vibration or stopped to trip; it ranked CM-7's "shut the compressor down" first, with every score near 0. Retrieve-only MRR@5 1.000 vs re-rank 0.944; Recall@5 12/12 for both. Kept for now: the correct section stays in the top 5, so Claude still sees it.
 ## D-004: Structured JSON output for citations and refusal
 - Decision: Claude returns JSON with answerable (true/false), answer, and citations (doc and section), enforced with output_config json_schema.
 - Alternatives considered: free text with "[doc / section]" tags (needs fragile parsing); the API's built-in citations feature (cites character ranges, not our section labels); a refusal phrase like "I don't know" (has to be string-matched).

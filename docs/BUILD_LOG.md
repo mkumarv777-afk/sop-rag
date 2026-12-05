@@ -67,3 +67,9 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
 - Broke: nothing.
 - Check passes: 4 / 4 tests (health, empty question rejected, answer cites the gold section, off-topic question refused). Real server with curl: first request 2.6s with the correct citation, so the warm-up removed the ~7s cold start.
 - Commit: "Step 11: FastAPI /ask endpoint with start-up warm-up"
+## 2026-12-05 Step 12: harder golden set
+- Built: evals/golden_hard.jsonl with 16 questions: 12 paraphrases (several name the machine only by its location, which is a Scope/Purpose trap) and 4 near-miss refusals (P-102, HP-40 oil change, C-200 grease, guard bolt torque). golden_set.jsonl is unchanged. recall.py, answer_eval.py and faithfulness.py take an optional file argument, for example python -m evals.recall evals/golden_hard.jsonl.
+- Broke: the paid evals could not run because the ANTHROPIC_API_KEY line was removed from ~/.zshrc while the old key was revoked.
+- Fixed: not yet; add the key back before running answer_eval and faithfulness on the hard set.
+- Check passes (free recall eval): Recall@5 12/12 for both systems. MRR@5 retrieve 1.000, re-rank 0.944. On h03 the re-ranker dropped the gold section from rank 1 to rank 3 (shaking vs vibration). Margins are thinner than on the original set (h09 0.047, h04 0.061).
+- Commit: "Step 12: harder golden set; re-ranker hurts one paraphrase"

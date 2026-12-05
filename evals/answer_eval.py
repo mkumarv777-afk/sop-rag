@@ -8,6 +8,7 @@ Answer text is printed next to the reference for a human check; an LLM judge com
 Run from the repo root: python -m evals.answer_eval
 """
 import json
+import sys
 from pathlib import Path
 
 from src.rag.answer import Answer, answer
@@ -23,7 +24,8 @@ def passed(row: dict, result: Answer) -> bool:
 
 
 def main() -> None:
-    rows = [json.loads(line) for line in GOLDEN.read_text().splitlines() if line.strip()]
+    path = Path(sys.argv[1]) if len(sys.argv) > 1 else GOLDEN
+    rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
     passes = 0
     for row in rows:
         result = answer(row["q"])
