@@ -1,0 +1,47 @@
+# SOP question answering with citations (RAG)
+
+Answers questions about plant SOPs for maintenance technicians and quality inspectors. Every answer cites the SOP section it came from. If the SOPs don't cover a question, the system refuses instead of guessing.
+
+The corpus is 5 synthetic SOPs (pump maintenance, conveyor lubrication, compressor troubleshooting, hydraulic press lockout, defect classification), split into 20 sections.
+
+## How it works
+1. **Ingest:** split each SOP into sections, embed them with `BAAI/bge-small-en-v1.5`, and store them in chromadb.
+2. **Retrieve:** get the 10 sections closest to the question.
+3. **Rank:** combine the embedding rank with a cross-encoder rank (`BAAI/bge-reranker-base`) using reciprocal rank fusion, and keep the top 5.
+4. **Answer:** Claude answers only from those 5 sections and returns JSON with `answerable`, `answer` and `citations` (doc and section).
+5. **Serve:** FastAPI `POST /ask`.
+
+## Results
+Two golden sets: 15 original questions, and 16 harder ones (paraphrases and near-miss questions that sound covered but aren't).
+
+| Metric | Original | Hard |
+|---|---|---|
+| Recall@5 / MRR@5 | 13/13 / 1.000 | 12/12 / 1.000 |
+| Correct citation or refusal | 15/15 | 16/16 |
+| Faithfulness (LLM judge, claims supported) | 31/31 | 31/31 |
+| Answers contain the reference fact | 13/13 | 12/12 |
+
+- Median latency is 2.7 s per question, of which Claude takes 2.3 s.
+- Cost is about $0.007 per question.
+- The LLM judge must catch planted errors before it scores anything.
+
+The harder set exposed two problems that the original set hid:
+- The cross-encoder alone pushed one paraphrase down to rank 3. Rank fusion fixed it.
+- One true fact went uncited. A prompt change fixed it.
+
+Details are in [docs/BUILD_LOG.md](docs/BUILD_LOG.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Run it
+Requires Python 3.12 and an `ANTHROPIC_API_KEY` environment variable.
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m src.rag.index                       # build the vector store (20 chunks)
+python -m evals.recall                        # free: retrieval metrics
+python -m evals.answer_eval                   # paid: citations and refusals
+python -m evals.faithfulness evals/golden_hard.jsonl
+uvicorn api.main:app                          # then POST /ask {"question": "..."}
+```
+
+Run the tests with `pytest tests`. The `/ask` tests are skipped if no API key is set.

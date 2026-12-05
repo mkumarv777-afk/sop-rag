@@ -58,7 +58,7 @@ def build_index(chunks: list[dict[str, str]]) -> chromadb.Collection:
 if __name__ == "__main__":
     # Step 7: Build chunks using load_documents and chunk_document from ingest.py
     # Input: None, Output: list of chunk dicts
-    from ingest import load_documents, chunk_document
+    from src.rag.ingest import load_documents, chunk_document
 
        # Example: load_documents returns {filename: text}, chunk_document splits each doc
     docs = load_documents()
