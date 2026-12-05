@@ -31,6 +31,9 @@ The harder set exposed two problems that the original set hid:
 
 Details are in [docs/BUILD_LOG.md](docs/BUILD_LOG.md) and [docs/DECISIONS.md](docs/DECISIONS.md).
 
+## How it was built
+In VS Code, with Claude Code as a coding assistant. I set the design, the evals and the acceptance bar for each step. Every change was verified against both golden sets before it was committed. Design decisions and failures are documented in DECISIONS.md and BUILD_LOG.md.
+
 ## Run it
 Requires Python 3.12 and an `ANTHROPIC_API_KEY` environment variable.
 
