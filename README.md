@@ -2,6 +2,8 @@
 
 Answers questions about plant SOPs for maintenance technicians and quality inspectors. Every answer cites the SOP section it came from. If the SOPs don't cover a question, the system refuses instead of guessing.
 
+**Live demo:** https://sop-rag-277754795977.us-central1.run.app (Gradio on Google Cloud Run, limited to 100 questions a day; the first request after an idle period takes about 30 s while it starts).
+
 The corpus is 5 synthetic SOPs (pump maintenance, conveyor lubrication, compressor troubleshooting, hydraulic press lockout, defect classification), split into 20 sections.
 
 ## How it works
@@ -9,7 +11,7 @@ The corpus is 5 synthetic SOPs (pump maintenance, conveyor lubrication, compress
 2. **Retrieve:** get the 10 sections closest to the question.
 3. **Rank:** combine the embedding rank with a cross-encoder rank (`BAAI/bge-reranker-base`) using reciprocal rank fusion, and keep the top 5.
 4. **Answer:** Claude answers only from those 5 sections and returns JSON with `answerable`, `answer` and `citations` (doc and section).
-5. **Serve:** FastAPI `POST /ask`.
+5. **Serve:** FastAPI `POST /ask`, plus a Gradio demo (`app.py`) deployed to Google Cloud Run from the `Dockerfile`.
 
 ## Results
 Two golden sets: 15 original questions, and 16 harder ones (paraphrases and near-miss questions that sound covered but aren't).
