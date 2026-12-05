@@ -108,3 +108,17 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
   - routed: 31/31, Opus used 6 times (exactly the 6 refusals), $0.00144 per question, median 1.71 s
   - API tests 4/4. Live demo: the paraphrase was answered by Haiku; the HP-40 near-miss was escalated to Opus and refused.
 - Commit: "Step 16: route to Haiku first, escalate refusals and doubtful answers to Opus"
+## 2026-12-05 Step 17: a second judge from a different vendor (Google Gemini)
+- Built: JUDGE=claude|gemini|both in evals/faithfulness.py. With both, Claude and Gemini grade the same answers with the same instructions and schema, and the run reports each judge's scores and how often they agree (all claims supported? reference fact present?). Gemini must pass the same planted-error check first.
+- Broke: (1) Vertex AI refused Gemini on the free-trial Cloud account ("requires an eligible paid billing account"). (2) The free AI Studio key hit 503 "high demand" on gemini-3.8-flash, and two runs hung for an hour. (3) The free tier allows 20 requests a day per model, and some model names share one quota.
+- Fixed: use a free AI Studio key (GEMINI_API_KEY) instead of Vertex; retry 503s with backoff; a 2-minute timeout per call so a run fails instead of hanging; switched to gemini-3.6-flash (1.7 s per call vs 20 s).
+- Check passes:
+  - Both judges caught the planted errors.
+  - Original set: Claude 24/24 claims supported, Gemini 20/20; correctness 13/13 for both; judges agree on 13/13 answers.
+  - Hard set: partial. h01-h05 judged by both before the daily quota ran out; they agree on 5/5. Finish with: JUDGE=both python -m evals.faithfulness evals/golden_hard.jsonl (once the quota resets).
+  - Claims counts differ because each judge splits answers into claims differently; the verdicts match.
+- Commit: "Step 17: independent Gemini judge agrees with Claude's judge"
+## 2026-12-05 Project close
+- The PRD is complete: ingest, retrieve, rank, cited answers with refusal, evals, API, and a public demo. Extras beyond the PRD: a harder golden set, hybrid ranking, model routing and a second-vendor judge.
+- Final numbers (31 questions): gold section ranked 1st on all 25 answerable; 31/31 correct citation or refusal; 100% of claims supported (Claude judge, and Gemini on the 18 answers it graded); $0.0014 per question, median 1.7 s.
+- Known limits: 5 short synthetic SOPs; the Gemini judge has not graded h06-h16 yet (free-tier quota); no auth, logging or caching beyond the demo limits.

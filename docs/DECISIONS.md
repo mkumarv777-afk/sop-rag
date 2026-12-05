@@ -59,3 +59,9 @@ Format for each entry: Decision, Alternatives considered, Why, Measured result (
 - Why: most questions are lookups a small model handles. A wrong refusal is the costly mistake for a technician, so every refusal gets a second opinion from the strongest model. The escalation checks are plain code, so they cost nothing.
 - Tradeoff: an escalated question pays for two calls and takes longer (about 6 s on the live demo). Haiku alone passed the same 31 questions, so on this set the routing only proves itself on refusals; a larger set could show Haiku errors that the checks don't catch (a wrong fact with a correct citation).
 - Measured result (31 questions): routed 31/31, Opus used on 6 (the 6 refusals), $0.00144 per question vs $0.00707 for Opus only (about 5x less), median 1.71 s vs 2.64 s.
+## D-009: A second judge from a different vendor
+- Decision: grade the same answers with Gemini as well as Claude (JUDGE=both), with the same instructions, JSON schema and planted-error check, and report agreement.
+- Alternatives considered: only the Claude judge (cheapest, but it grades a Claude model's answers, so it may be lenient); human review (the most trusted, but slow and not repeatable); Gemini on Vertex AI (blocked on a free-trial billing account).
+- Why: if a judge from another vendor reaches the same verdicts, the 100% faithfulness score isn't just one model approving its own family's wording.
+- Tradeoff: two judges double the judging calls. The free AI Studio tier is limited to 20 requests a day per model and is sometimes overloaded, so the code retries, times out, and lets you pick the model with GEMINI_MODEL.
+- Measured result: original set, judges agree on 13/13 answers (Claude 24/24 claims, Gemini 20/20). Hard set, 5/5 agreement on the 5 graded before the quota ran out. Neither judge flagged any answer.
