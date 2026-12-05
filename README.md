@@ -4,6 +4,8 @@ Answers questions about plant SOPs for maintenance technicians and quality inspe
 
 **Live demo:** https://sop-rag-277754795977.us-central1.run.app (Gradio on Google Cloud Run, limited to 100 questions a day; the first request after an idle period takes about 30 s while it starts).
 
+![Demo: a cited answer to a paraphrased question, then a refusal on a question the SOPs don't cover](docs/demo.gif)
+
 The corpus is 5 synthetic SOPs (pump maintenance, conveyor lubrication, compressor troubleshooting, hydraulic press lockout, defect classification), split into 20 sections.
 
 ## How it works
