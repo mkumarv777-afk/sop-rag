@@ -10,7 +10,7 @@ from functools import lru_cache
 import anthropic
 from pydantic import BaseModel
 
-from src.rag.rerank import rerank
+from src.rag.rerank import hybrid
 
 MODEL = "claude-opus-5-5"
 
@@ -87,7 +87,7 @@ def build_prompt(question: str, chunks: list[dict]) -> str:
 
 
 def answer(question: str, k: int = 5) -> Answer:
-    data, _ = ask_json(SYSTEM, build_prompt(question, rerank(question, k=k)), SCHEMA)
+    data, _ = ask_json(SYSTEM, build_prompt(question, hybrid(question, k=k)), SCHEMA)
     return Answer.model_validate(data)
 
 

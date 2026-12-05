@@ -83,3 +83,13 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
   - Original answer eval 15/15 -> 15/15. q08 still cites "2. Lockout before maintenance", but now also cites "1. Scope": an extra citation, not a wrong one.
   - Original faithfulness 31/31 -> 31/31; correctness 13/13 -> 13/13
 - Commit: "Step 13: cite every section an answer relies on"
+## 2026-12-05 Step 14: hybrid scoring (embedding rank + re-ranker rank)
+- Built: hybrid() in src/rag/rerank.py. It retrieves 10 chunks, ranks them by embedding and by cross-encoder, and sums 1/(60 + rank) from each (reciprocal rank fusion). The answer step and the API now use hybrid instead of rerank. recall.py compares retrieve, rerank and hybrid.
+- Broke: nothing. The h03 margin printed as 0.000 and looked like a tie, but it was 0.0005 rounded to 3 decimals: gold (embedding 1, re-ranker 3) beat CM-7 (embedding 5, re-ranker 1).
+- Check passes:
+  - Recall eval: hybrid Recall@5 12/12 and 13/13, MRR@5 1.000 on both sets (re-rank alone was 0.944 on the hard set).
+  - Hard set: answer eval 16/16, faithfulness 31/31 (100%), correctness 12/12.
+  - Original set: answer eval 15/15, faithfulness 31/31, correctness 13/13.
+  - API tests 4/4.
+  - The claim count changes between runs because the answers are worded differently; what matters is that every claim is supported.
+- Commit: "Step 14: hybrid scoring fixes the h03 re-rank regression"

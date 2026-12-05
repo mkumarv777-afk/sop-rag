@@ -7,12 +7,12 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from src.rag.rerank import rerank
+from src.rag.rerank import hybrid, rerank
 from src.rag.retrieve import retrieve
 
 GOLDEN = Path(__file__).resolve().parent / "golden_set.jsonl"
 K = 5
-SYSTEMS: dict[str, Callable[..., list[dict]]] = {"retrieve": retrieve, "rerank": rerank}
+SYSTEMS: dict[str, Callable[..., list[dict]]] = {"retrieve": retrieve, "rerank": rerank, "hybrid": hybrid}
 
 
 def load_answerable(path: Path) -> list[dict]:

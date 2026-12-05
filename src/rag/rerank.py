@@ -31,6 +31,20 @@ def rescore(question: str, hits: list[dict], k: int) -> list[dict]:
     return sorted(hits, key=lambda hit: hit["score"], reverse=True)[:k]
 
 
+def hybrid(question: str, k: int = 5, candidates: int = 10, c: int = 60) -> list[dict]:
+    """Reciprocal rank fusion of the embedding rank and the cross-encoder rank.
+
+    Each model votes 1 / (c + rank); a chunk both models rank well wins. Ranks, not raw
+    scores, are fused because the two models' scores are on different scales.
+    """
+    hits = retrieve(question, k=candidates)  # already in embedding order
+    by_ce = rescore(question, list(hits), len(hits))
+    ce_rank = {id(hit): r for r, hit in enumerate(by_ce, start=1)}
+    for r, hit in enumerate(hits, start=1):
+        hit["score"] = 1 / (c + r) + 1 / (c + ce_rank[id(hit)])
+    return sorted(hits, key=lambda hit: hit["score"], reverse=True)[:k]
+
+
 if __name__ == "__main__":
     # Check: the top hit should still be pump_p101_maintenance.md / "2. Bearing lubrication"
     for hit in rerank("How often should the P-101 pump bearings be relubricated?"):
