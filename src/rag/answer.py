@@ -86,9 +86,15 @@ def build_prompt(question: str, chunks: list[dict]) -> str:
     return f"{format_sources(chunks)}\n\nQuestion: {question}"
 
 
+def answer_with_sources(question: str, k: int = 5) -> tuple[Answer, list[dict]]:
+    """The answer plus the ranked chunks Claude saw, so a UI can show the cited text."""
+    chunks = hybrid(question, k=k)
+    data, _ = ask_json(SYSTEM, build_prompt(question, chunks), SCHEMA)
+    return Answer.model_validate(data), chunks
+
+
 def answer(question: str, k: int = 5) -> Answer:
-    data, _ = ask_json(SYSTEM, build_prompt(question, hybrid(question, k=k)), SCHEMA)
-    return Answer.model_validate(data)
+    return answer_with_sources(question, k)[0]
 
 
 if __name__ == "__main__":

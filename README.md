@@ -2,7 +2,7 @@
 
 Answers questions about plant SOPs for maintenance technicians and quality inspectors. Every answer cites the SOP section it came from. If the SOPs don't cover a question, the system refuses instead of guessing.
 
-**Live demo:** https://sop-rag-277754795977.us-central1.run.app (Gradio on Google Cloud Run, limited to 100 questions a day; the first request after an idle period takes about 30 s while it starts).
+**Live demo:** https://rag-demo-manoj-277754795977.us-central1.run.app (Gradio on Google Cloud Run, limited to 100 questions a day; the first request after an idle period takes about 30 s while it starts).
 
 ![Demo: a cited answer to a paraphrased question, then a refusal on a question the SOPs don't cover](docs/demo.gif)
 

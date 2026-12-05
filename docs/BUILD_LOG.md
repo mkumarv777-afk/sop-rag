@@ -93,3 +93,9 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
   - API tests 4/4.
   - The claim count changes between runs because the answers are worded differently; what matters is that every claim is supported.
 - Commit: "Step 14: hybrid scoring fixes the h03 re-rank regression"
+## 2026-12-05 Step 15: public demo on Google Cloud Run
+- Built: app.py, a Gradio page with a header, a "how it works" strip, answer cards, click-to-expand citation cards showing the SOP text, an amber refusal box, an "under the hood" table of the 5 ranked sections, and a side panel with the eval results. answer.py gained answer_with_sources() so the UI can show the cited text; answer() is unchanged. A Dockerfile installs CPU-only torch and bakes both models and the index into the image. Limits: 500 characters per question, 100 questions a day, 1 instance.
+- Broke: Hugging Face Spaces now requires a paid plan for Gradio apps. On Cloud Run, the first deploy failed with a 403 because the build service account couldn't read the uploaded source.
+- Fixed: moved to Google Cloud Run, and granted roles/run.builder to the compute service account. The API key is stored in Secret Manager, and it's a separate demo key, so it can be revoked without touching the dev setup.
+- Check passes: local run with all 4 examples (3 cited answers, 1 refusal), API tests 4/4, and the live URL answered a paraphrase with citations (4-6 s) and refused the near-miss question.
+- Commit: "Step 15: polished demo UI on Cloud Run"
