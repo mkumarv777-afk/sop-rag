@@ -70,6 +70,16 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
 ## 2026-12-05 Step 12: harder golden set
 - Built: evals/golden_hard.jsonl with 16 questions: 12 paraphrases (several name the machine only by its location, which is a Scope/Purpose trap) and 4 near-miss refusals (P-102, HP-40 oil change, C-200 grease, guard bolt torque). golden_set.jsonl is unchanged. recall.py, answer_eval.py and faithfulness.py take an optional file argument, for example python -m evals.recall evals/golden_hard.jsonl.
 - Broke: the paid evals could not run because the ANTHROPIC_API_KEY line was removed from ~/.zshrc while the old key was revoked.
-- Fixed: not yet; add the key back before running answer_eval and faithfulness on the hard set.
+- Fixed: added the key back to ~/.zshrc and checked its length before running the paid evals.
 - Check passes (free recall eval): Recall@5 12/12 for both systems. MRR@5 retrieve 1.000, re-rank 0.944. On h03 the re-ranker dropped the gold section from rank 1 to rank 3 (shaking vs vibration). Margins are thinner than on the original set (h09 0.047, h04 0.061).
 - Commit: "Step 12: harder golden set; re-ranker hurts one paraphrase"
+## 2026-12-05 Step 13: every claim traces to a citation
+- Built: changed the answer prompt in src/rag/answer.py. The old rule said not to cite Scope or Purpose sections. The new rules say to cite every section the answer relies on, including a Scope or Purpose section used to identify the machine, but never to cite one for a fact it doesn't state.
+- Broke: on the hard set, h03 ("coolant line pump") had an unsupported claim, "Pump P-101 is a coolant pump". The answer was right, but the fact came from the Purpose section, and the old prompt told Claude not to cite it.
+- Fixed: the prompt change above. h03 now cites "1. Purpose" and "4. Vibration limits".
+- Check passes (before -> after):
+  - Hard answer eval 16/16 -> 16/16 (all 4 near-miss refusals held)
+  - Hard faithfulness 30/31 (97%) -> 35/35 (100%); correctness 12/12 -> 12/12
+  - Original answer eval 15/15 -> 15/15. q08 still cites "2. Lockout before maintenance", but now also cites "1. Scope": an extra citation, not a wrong one.
+  - Original faithfulness 31/31 -> 31/31; correctness 13/13 -> 13/13
+- Commit: "Step 13: cite every section an answer relies on"

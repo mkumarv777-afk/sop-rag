@@ -33,6 +33,7 @@ Format for each entry: Decision, Alternatives considered, Why, Measured result (
 - Why: the eval can check the citation and the refusal directly, without reading prose. The sources are labelled with doc and section, so the citations use the same unit as the golden set.
 - Tradeoff: the answer text itself is not checked; it is wordier than the references. Faithfulness needs an LLM judge.
 - Measured result: 15/15 on the golden set (13 cited correctly, 2 refused). About $0.30-0.50 for a full run on claude-opus-5-5.
+- Update (Step 13): the first prompt said not to cite Scope or Purpose sections, so a fact taken from Purpose ("P-101 is the coolant pump") went uncited and the judge marked it unsupported. Now the prompt says to cite every section the answer relies on, and never to cite one for a fact it doesn't state. Hard-set faithfulness went from 30/31 to 35/35; the original set stayed at 15/15 and 31/31. Cost of the change: q08 now also cites Scope, an extra citation.
 ## D-005: LLM judge for faithfulness, with a planted-error check
 - Decision: Claude splits each answer into claims and marks each one supported or not by the cited sections only. Scores: faithfulness (supported / all claims) and correctness (answer contains the reference fact). A sanity check with a planted bad answer runs before every judge run.
 - Alternatives considered: exact match against the reference (fails on correct paraphrases and extra true details); human review only (does not scale or repeat); a different model as judge (more independent, kept as an option).

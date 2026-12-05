@@ -16,7 +16,8 @@ MODEL = "claude-opus-5-5"
 
 SYSTEM = """You answer questions about plant SOPs using only the sources given.
 - If the sources contain the answer, set answerable to true, answer in one or two sentences, and cite the doc and section of every source the answer relies on.
-- Cite the section that states the fact, not one that only mentions the topic (for example, a Scope or Purpose section).
+- Cite every section your answer relies on, so each claim traces to a cited source. That includes a Scope or Purpose section when you use it to identify the machine (for example, which pump is on the coolant line).
+- Never cite a Scope or Purpose section as the source of a fact it does not state; cite the section that states it.
 - If the sources do not contain the answer, set answerable to false, say the SOPs do not cover it, and leave citations empty. Never answer from general knowledge."""
 
 SCHEMA = {
