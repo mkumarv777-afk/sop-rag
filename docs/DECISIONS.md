@@ -53,3 +53,9 @@ Format for each entry: Decision, Alternatives considered, Why, Measured result (
 - Why: the Step 10 cold start showed the first request would be slow, so the server pays that cost at start-up instead. Input checks at the boundary protect cost and stability.
 - Tradeoff: start-up takes a few seconds longer. No auth, rate limits or caching yet.
 - Measured result: 4/4 tests pass; first real request 2.6s instead of ~7s.
+## D-008: Haiku first, escalate to Opus on refusal or doubtful citations
+- Decision: Claude Haiku 5.5 answers first. Escalate to Claude Opus 5.5 if Haiku refuses, gives no citations, or cites a section it was not given.
+- Alternatives considered: Opus for everything (5x the cost, slower); Haiku only (cheapest, also 31/31 here, but nothing double-checks a refusal); a separate classifier to pick the model (one more model to build and evaluate).
+- Why: most questions are lookups a small model handles. A wrong refusal is the costly mistake for a technician, so every refusal gets a second opinion from the strongest model. The escalation checks are plain code, so they cost nothing.
+- Tradeoff: an escalated question pays for two calls and takes longer (about 6 s on the live demo). Haiku alone passed the same 31 questions, so on this set the routing only proves itself on refusals; a larger set could show Haiku errors that the checks don't catch (a wrong fact with a correct citation).
+- Measured result (31 questions): routed 31/31, Opus used on 6 (the 6 refusals), $0.00144 per question vs $0.00707 for Opus only (about 5x less), median 1.71 s vs 2.64 s.

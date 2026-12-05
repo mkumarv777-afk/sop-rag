@@ -12,7 +12,7 @@ The corpus is 5 synthetic SOPs (pump maintenance, conveyor lubrication, compress
 1. **Ingest:** split each SOP into sections, embed them with `BAAI/bge-small-en-v1.5`, and store them in chromadb.
 2. **Retrieve:** get the 10 sections closest to the question.
 3. **Rank:** combine the embedding rank with a cross-encoder rank (`BAAI/bge-reranker-base`) using reciprocal rank fusion, and keep the top 5.
-4. **Answer:** Claude answers only from those 5 sections and returns JSON with `answerable`, `answer` and `citations` (doc and section).
+4. **Answer:** Claude Haiku answers only from those 5 sections and returns JSON with `answerable`, `answer` and `citations` (doc and section). If Haiku refuses, cites nothing, or cites a section it wasn't given, the question escalates to Claude Opus.
 5. **Serve:** FastAPI `POST /ask`, plus a Gradio demo (`app.py`) deployed to Google Cloud Run from the `Dockerfile`.
 
 ## Results
@@ -25,8 +25,14 @@ Two golden sets: 15 original questions, and 16 harder ones (paraphrases and near
 | Faithfulness (LLM judge, claims supported) | 31/31 | 31/31 |
 | Answers contain the reference fact | 13/13 | 12/12 |
 
-- Median latency is 2.7 s per question, of which Claude takes 2.3 s.
-- Cost is about $0.007 per question.
+Model routing, measured on all 31 questions (`python -m evals.routing`):
+
+| Route | Correct citation or refusal | Cost per question | Median time |
+|---|---|---|---|
+| Opus only | 31/31 | $0.0071 | 2.6 s |
+| Haiku only | 31/31 | $0.0002 | 1.7 s |
+| Haiku first, Opus on doubt (default) | 31/31, Opus used on the 6 refusals | $0.0014 | 1.7 s |
+
 - The LLM judge must catch planted errors before it scores anything.
 
 The harder set exposed two problems that the original set hid:
@@ -48,6 +54,7 @@ python -m src.rag.index                       # build the vector store (20 chunk
 python -m evals.recall                        # free: retrieval metrics
 python -m evals.answer_eval                   # paid: citations and refusals
 python -m evals.faithfulness evals/golden_hard.jsonl
+python -m evals.routing                       # paid: compare Opus, Haiku and routed
 uvicorn api.main:app                          # then POST /ask {"question": "..."}
 ```
 

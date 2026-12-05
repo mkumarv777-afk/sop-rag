@@ -10,7 +10,7 @@ import time
 import anthropic
 import gradio as gr
 
-from src.rag.answer import answer_with_sources
+from src.rag.answer import FAST_MODEL, answer_with_sources
 from src.rag.index import build_index
 from src.rag.ingest import chunk_document, load_documents
 from src.rag.rerank import hybrid
@@ -41,6 +41,9 @@ CSS = """
 .cite summary {cursor: pointer; font-weight: 600;}
 .cite pre {white-space: pre-wrap; font-size: 0.85rem; color: #333; margin: 0.5rem 0 0;}
 .meta {color: #777; font-size: 0.82rem; margin-top: 0.6rem;}
+.badge {display: inline-block; border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.78rem; font-weight: 600; margin-right: 0.4rem;}
+.fast {background: #dcfce7; color: #166534;}
+.strong {background: #ede9fe; color: #5b21b6;}
 .stat {font-size: 0.9rem; line-height: 1.7;}
 """
 
@@ -51,7 +54,7 @@ HEADER = f"""<div class="hero">
 <div class="steps">
 <div class="step"><b>1. Retrieve</b>Top 10 SOP sections by embedding (bge-small + chromadb)</div>
 <div class="step"><b>2. Rank</b>Embedding rank fused with a cross-encoder rank; keep 5</div>
-<div class="step"><b>3. Answer</b>Claude answers only from those 5, citing each section</div>
+<div class="step"><b>3. Answer</b>Claude Haiku answers from those 5, citing each section; refusals and doubtful answers escalate to Claude Opus</div>
 <div class="step"><b>4. Refuse</b>If the SOPs don't cover it, it says so instead of guessing</div>
 </div></div>"""
 
@@ -61,7 +64,11 @@ Pump P-101 maintenance<br>Conveyor C-200 lubrication<br>Compressor CM-7 troubles
 Hydraulic press HP-40 lockout<br>Moulded-housing defect classification<br><br>
 <b>Eval results (31 questions)</b><br>
 Correct section ranked 1st: 25/25<br>Correct citation or refusal: 31/31<br>
-Claims supported by source: 100%<br>Cost: ~$0.007 per question<br><br>
+Claims supported by source: 100%<br><br>
+<b>Model routing</b><br>
+Haiku first, Opus for refusals and doubtful answers<br>
+Cost: $0.0014 per question (5x less than Opus alone)<br>
+Median answer time: 1.7 s<br><br>
 <i>Synthetic SOPs, for demonstration only.</i></div>"""
 
 
@@ -95,10 +102,11 @@ def render(question: str) -> tuple[str, str]:
         return notice("The demo has reached its daily question limit. Please try again tomorrow.")
     start = time.perf_counter()
     try:
-        result, chunks = answer_with_sources(question)
+        out = answer_with_sources(question)
     except anthropic.APIError:
         return notice("The answer service is unavailable right now. Please try again.")
     seconds = time.perf_counter() - start
+    result, chunks = out.answer, out.chunks
 
     if not result.answerable:
         body = f'<div class="refusal"><b>Not covered by the SOPs.</b> {html.escape(result.answer)}</div>'
@@ -110,7 +118,9 @@ def render(question: str) -> tuple[str, str]:
             for c in result.citations
         )
         body = f'<div class="answer">{html.escape(result.answer)}</div><p><b>Sources</b> (click to read the SOP text)</p>{cards}'
-    body += f'<div class="meta">Answered in {seconds:.1f} s</div>'
+    badge = ('<span class="badge fast">Claude Haiku 5.5</span>' if out.model == FAST_MODEL
+             else '<span class="badge strong">Escalated to Claude Opus 5.5</span>')
+    body += f'<div class="meta">{badge}Answered in {seconds:.1f} s · ${out.cost:.4f}</div>'
 
     rows = "".join(
         f"<tr><td>{rank}</td><td>{html.escape(c['doc'])}</td><td>{html.escape(c['section'])}</td></tr>"

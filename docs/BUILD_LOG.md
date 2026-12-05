@@ -99,3 +99,12 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
 - Fixed: moved to Google Cloud Run, and granted roles/run.builder to the compute service account. The API key is stored in Secret Manager, and it's a separate demo key, so it can be revoked without touching the dev setup.
 - Check passes: local run with all 4 examples (3 cited answers, 1 refusal), API tests 4/4, and the live URL answered a paraphrase with citations (4-6 s) and refused the near-miss question.
 - Commit: "Step 15: polished demo UI on Cloud Run"
+## 2026-12-05 Step 16: model routing (Haiku first, Opus on doubt)
+- Built: answer_with_sources() in src/rag/answer.py now asks Claude Haiku 5.5 first. It escalates to Claude Opus 5.5 when Haiku refuses, gives no citations, or cites a section that was not in the 5 retrieved chunks. RAG_ROUTE picks the route (opus, haiku or routed; routed is the default). evals/routing.py runs both golden sets through all three routes. The demo shows which model answered, the time and the cost.
+- Broke: nothing in the evals. Haiku alone passed 31/31, so escalation is a safety net, not a fix for a failure we measured.
+- Check passes (31 questions, both sets):
+  - opus: 31/31, $0.00707 per question, median 2.64 s
+  - haiku: 31/31, $0.00017 per question, median 1.68 s
+  - routed: 31/31, Opus used 6 times (exactly the 6 refusals), $0.00144 per question, median 1.71 s
+  - API tests 4/4. Live demo: the paraphrase was answered by Haiku; the HP-40 near-miss was escalated to Opus and refused.
+- Commit: "Step 16: route to Haiku first, escalate refusals and doubtful answers to Opus"
