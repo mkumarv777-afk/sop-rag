@@ -34,7 +34,7 @@ Model routing, measured on all 31 questions (`python -m evals.routing`):
 | Haiku first, Opus on doubt (default) | 31/31, Opus used on the 6 refusals | $0.0014 | 1.7 s |
 
 - The LLM judge must catch planted errors before it scores anything.
-- A second judge from another vendor (Google Gemini) graded the same answers and agreed with Claude's judge on all 18 it graded.
+- A second judge from another vendor (Google Gemini) graded the same answers and agreed with Claude's judge on 24 of 25. The one disagreement was an ambiguity in the grading rule, not a wrong answer (see DECISIONS.md, D-009).
 
 The harder set exposed two problems that the original set hid:
 - The cross-encoder alone pushed one paraphrase down to rank 3. Rank fusion fixed it.

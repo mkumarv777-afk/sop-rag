@@ -115,10 +115,11 @@ Format for each entry: Date, What was built, What broke, How it was fixed, Commi
 - Check passes:
   - Both judges caught the planted errors.
   - Original set: Claude 24/24 claims supported, Gemini 20/20; correctness 13/13 for both; judges agree on 13/13 answers.
-  - Hard set: partial. h01-h05 judged by both before the daily quota ran out; they agree on 5/5. Finish with: JUDGE=both python -m evals.faithfulness evals/golden_hard.jsonl (once the quota resets).
+  - Hard set (2026-12-06, gemini-3.1-flash-lite, because the larger Flash models were overloaded; it passed the planted-error check): Claude 32/32 claims supported, Gemini 26/27 (96%); correctness 12/12 for both; the judges agree on 11/12 answers.
+  - The one disagreement, h09: the answer says a 0.4 mm sink mark is a major defect, because the SOP sets the limit at sink marks deeper than 0.3 mm. Gemini marked that claim unsupported, because the source never says 0.4 mm; the answer applies the rule to the question's number. Claude accepted it. The answer is right; the judge rule "nothing may be added or inferred" is ambiguous about applying a stated rule to the question's own facts. Next fix: say in the judge prompt that applying a rule the source states to facts given in the question counts as supported, then rerun both judges.
   - Claims counts differ because each judge splits answers into claims differently; the verdicts match.
 - Commit: "Step 17: independent Gemini judge agrees with Claude's judge"
 ## 2026-12-05 Project close
 - The PRD is complete: ingest, retrieve, rank, cited answers with refusal, evals, API, and a public demo. Extras beyond the PRD: a harder golden set, hybrid ranking, model routing and a second-vendor judge.
-- Final numbers (31 questions): gold section ranked 1st on all 25 answerable; 31/31 correct citation or refusal; 100% of claims supported (Claude judge, and Gemini on the 18 answers it graded); $0.0014 per question, median 1.7 s.
-- Known limits: 5 short synthetic SOPs; the Gemini judge has not graded h06-h16 yet (free-tier quota); no auth, logging or caching beyond the demo limits.
+- Final numbers (31 questions): gold section ranked 1st on all 25 answerable; 31/31 correct citation or refusal; 100% of claims supported by Claude's judge; a Gemini judge agreed on 24/25 answers, and the one disagreement was a judge-rule ambiguity, not a wrong answer; $0.0014 per question, median 1.7 s.
+- Known limits: 5 short synthetic SOPs; the judge rule needs a line about applying a stated rule to the question's facts; no auth, logging or caching beyond the demo limits.
